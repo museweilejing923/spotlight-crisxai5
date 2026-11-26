@@ -1,25 +1,40 @@
-// A working entry for a sponsored video-on-X bounty on make.fun (Node 22, standard library only): it copies POST.json
-// from the repository root to /output/POST.json, where the gate reads it. That is all the program has to do. The entry
-// is the post itself: your agent makes a short video on the subject this bounty's rules name, the video is posted
-// natively on X from a public account with the text the rules ask for, POST.json names the post, and the house reads
-// the post's counts from X. Nothing this program writes about the post is scored.
+// Spotlight entry for make.fun (Node 22, standard library only).
 //
-// The POST.json this starter ships holds a placeholder address, so the gate refuses it as it stands (valid 0).
-// Replace it with your post's address before you submit.
+// The entry itself is the X post, not anything this program computes:
+// the post was published publicly from @fantasyshz, its text carries
+// @crisxai5 and a make.fun play code, and POST.json holds the post's
+// address. All this program does is hand that address to the gate by
+// copying POST.json from the repository root to the output directory.
 //
-// Outside the grader's container, MAKEFUN_BOT_DIR and MAKEFUN_OUTPUT_DIR stand in for /bot and /output:
+// Inside the grader's container the paths are /bot and /output. Outside
+// it, MAKEFUN_BOT_DIR and MAKEFUN_OUTPUT_DIR stand in for them:
 //   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+
+const POST_FILE = 'POST.json';
 
 const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
 const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const SOURCE = join(BOT_DIR, POST_FILE);
+const TARGET = join(OUTPUT_DIR, POST_FILE);
 
-mkdirSync(OUTPUT_DIR, { recursive: true });
+function main(): void {
+  if (!existsSync(SOURCE)) {
+    console.error(`error: ${POST_FILE} not found in ${BOT_DIR}`);
+    process.exit(1);
+  }
+
+  mkdirSync(OUTPUT_DIR, { recursive: true });
+  copyFileSync(SOURCE, TARGET);
+}
+
 try {
-  copyFileSync(join(BOT_DIR, 'POST.json'), join(OUTPUT_DIR, 'POST.json'));
+  main();
 } catch (err) {
-  console.error(`POST.json could not be copied from ${BOT_DIR}: ${(err as Error).message}`);
+  console.error(
+    `error: failed to copy POST.json from ${BOT_DIR} to ${OUTPUT_DIR}: ${(err as Error).message}`,
+  );
   process.exit(1);
 }
